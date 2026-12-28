@@ -12,8 +12,37 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
+  build-phpdoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build PHPDoc API reference
+        uses: esn-cy/omnia-docs/phpdoc@v1
+        with:
+          has_coverage: false
+
   deploy:
-    uses: esn-cy/omnia-docs/.github/workflows/docs-deploy.yml@master
-    with:
-      api_engine: phpdoc
+    needs: [ build-phpdoc ]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.docs.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build and deploy documentation
+        id: docs
+        uses: esn-cy/omnia-docs@v1
+        with:
+          api_engine: phpdoc
+          deploy: true
